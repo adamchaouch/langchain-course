@@ -1,45 +1,25 @@
-from typing import List
-
-from pydantic import BaseModel, Field
 from dotenv import load_dotenv
+from langchain_anthropic import ChatAnthropic
+from langchain.agents import create_agent
+from langchain_tavily import TavilySearch
+from langchain_core.messages import HumanMessage
+
+import os
 
 load_dotenv()
-from langchain.agents import create_agent
-from langchain.tools import tool
-from langchain_core.messages import HumanMessage
-from langchain_openai import ChatOpenAI
-from langchain_tavily import TavilySearch
-
-
-class Source(BaseModel):
-    """Schema for a source used by the agent"""
-
-    url: str = Field(description="The URL of the source")
-
-
-class AgentResponse(BaseModel):
-    """Schema for agent response with answer and sources"""
-
-    answer: str = Field(description="Thr agent's answer to the query")
-    sources: List[Source] = Field(
-        default_factory=list, description="List of sources used to generate the answer"
-    )
-
-
-llm = ChatOpenAI(model="gpt-6.2-sol")
-tools = [TavilySearch()]
-agent = create_agent(model=llm, tools=tools, response_format=AgentResponse)
 
 
 def main():
+    model = ChatAnthropic(model=os.environ.get("CLAUDE_MODEL"), temperature=0)
+    tools = [TavilySearch(max_results=5)]
+    agent = create_agent(model=model, tools=tools)
+
     print("Hello from langchain-course!")
-    result = agent.invoke(
-        {
-            "messages": HumanMessage(
-                content="search for 3 job postings for an ai engineer using langchain in the bay area on linkedin and list their details?"
-            )
-        }
-    )
+    print(os.environ.get("CLAUDE_MODEL"))
+
+    result = agent.invoke({
+        "messages": [HumanMessage(content="search 3 jobs of a langchain engineer in france or swiss and return the results in a table  with the following fields: title, company, location, description, url and salary")],
+    })
     print(result)
 
 
